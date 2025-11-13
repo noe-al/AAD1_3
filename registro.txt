@@ -1,0 +1,5 @@
+[2025-11-13 17:44:31] Producto añadido: Sal (ID: 1)
+[2025-11-13 17:45:58] Producto editado: Sal -> Sal
+[2025-11-13 17:46:43] Producto añadido: Azucar (ID: 2)
+[2025-11-13 17:47:00] Producto eliminado: Sal (ID: 1)
+[2025-11-13 17:47:27] Copia de seguridad creada: inventario_backup_2025-11-13.txt

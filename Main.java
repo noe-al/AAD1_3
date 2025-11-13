@@ -1,13 +1,17 @@
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
+import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.io.PrintWriter;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Scanner;
 
 /**
@@ -27,6 +31,9 @@ public class Main {
 	private static final String URL = URL_BASE + DB_NAME;
 	private static final String USUARIO = "root";
 	private static final String PASSWORD = "";
+	private static final String ARCHIVO_INVENTARIO = "inventario.txt";
+	private static final String ARCHIVO_REGISTRO = "registro.txt";
+	private static Scanner scanner = new Scanner(System.in);
     
     /**
      * Inicializa la base de datos y la tabla productos si no existen.
@@ -61,6 +68,8 @@ public class Main {
             System.exit(1);
         }
     }
+
+
     
     /**
      * Punto de entrada principal de la aplicación.
@@ -70,10 +79,24 @@ public class Main {
      * @param args Argumentos de línea de comandos (no se utilizan)
      */
 	public static void main(String[] args) {
+
+		int opcion;
+		do{
+			System.out.println("\n=== FORMA DE INVENTARIO ===");
+			System.out.println("1. XAMPP/MySQL");
+			System.out.println("2. Archivos .txt");
+			System.out.print("Seleccione una opción: ");
+			opcion = Integer.parseInt(scanner.nextLine());
+
+		}while(opcion == 1 && opcion == 2);
+
+		if(opcion == 2){
+			verificarArchivos();
+        	mostrarMenuPrincipal();
+		}else{
+		
         // Inicializar la base de datos y tablas
         initializeDatabase();
-		Scanner scanner = new Scanner(System.in);
-		int opcion;
 		
 		// Inicializar la tabla de movimientos de stock
 		try (Connection conn = DriverManager.getConnection(URL, USUARIO, PASSWORD)) {
@@ -155,6 +178,7 @@ public class Main {
 		} while (opcion != 0);
 		
 		scanner.close();
+	}
 	}
 	
     /**
@@ -868,5 +892,367 @@ public class Main {
 			System.out.println("Error ejecutando EXPLAIN: " + e.getMessage());
 		}
 	}
+
+	//-- Archivos .txt de inventario y registro
+	    private static void verificarArchivos() {
+        File inventario = new File(ARCHIVO_INVENTARIO);
+        File registro = new File(ARCHIVO_REGISTRO);
+
+        try {
+            if (!inventario.exists()) {
+                inventario.createNewFile();
+                System.out.println("Archivo inventario.txt creado.");
+            }
+            if (!registro.exists()) {
+                registro.createNewFile();
+                System.out.println("Archivo registro.txt creado.");
+            }
+        } catch (IOException e) {
+            System.out.println("Error al crear archivos: " + e.getMessage());
+        }
+    }
+
+    private static void mostrarMenuPrincipal() {
+        int opcion;
+        do {
+            System.out.println("\n=== SISTEMA DE GESTIÓN DE INVENTARIO ===");
+            System.out.println("1. Trabajar con inventario");
+            System.out.println("2. Consultar historial");
+            System.out.println("3. Realizar copia de seguridad");
+            System.out.println("0. Salir");
+            System.out.print("Seleccione una opción: ");
+            
+            opcion = scanner.nextInt();
+            scanner.nextLine(); // Limpiar buffer
+
+            switch (opcion) {
+                case 1:
+                    menuInventario();
+                    break;
+                case 2:
+                    consultarHistorial();
+                    break;
+                case 3:
+                    realizarBackup();
+                    break;
+                case 0:
+                    System.out.println("Saliendo del sistema...");
+                    break;
+                default:
+                    System.out.println("Opción no válida.");
+            }
+        } while (opcion != 0);
+    }
+
+    private static void menuInventario() {
+        int opcion;
+        do {
+            System.out.println("\n=== MENÚ DE INVENTARIO ===");
+            System.out.println("1. Añadir producto");
+            System.out.println("2. Editar producto por nombre");
+            System.out.println("3. Ver producto específico");
+            System.out.println("4. Ver todos los productos");
+            System.out.println("5. Eliminar producto");
+            System.out.println("0. Volver al menú principal");
+            System.out.print("Seleccione una opción: ");
+            
+            opcion = scanner.nextInt();
+            scanner.nextLine();
+
+            switch (opcion) {
+                case 1:
+                    añadirProducto();
+                    break;
+                case 2:
+                    editarProducto();
+                    break;
+                case 3:
+                    verProductoEspecifico();
+                    break;
+                case 4:
+                    verTodosProductos();
+                    break;
+                case 5:
+                    eliminarProducto();
+                    break;
+                case 0:
+                    break;
+                default:
+                    System.out.println("Opción no válida.");
+            }
+        } while (opcion != 0);
+    }
+
+    private static void añadirProducto() {
+        int nuevoId = obtenerSiguienteId();
+        
+        System.out.println("ID asignado automáticamente: " + nuevoId);
+        System.out.print("Nombre: ");
+        String nombre = scanner.nextLine();
+        System.out.print("Categoría: ");
+        String categoria = scanner.nextLine();
+        System.out.print("Precio: ");
+        double precio = scanner.nextDouble();
+        System.out.print("Stock: ");
+        int stock = scanner.nextInt();
+        scanner.nextLine();
+
+        String linea = nuevoId + "," + nombre + "," + categoria + "," + precio + "," + stock;
+
+        try (FileWriter fw = new FileWriter(ARCHIVO_INVENTARIO, true);
+             BufferedWriter bw = new BufferedWriter(fw);
+             PrintWriter out = new PrintWriter(bw)) {
+            out.println(linea);
+            System.out.println("Producto añadido correctamente.");
+            registrarAccion("Producto añadido: " + nombre + " (ID: " + nuevoId + ")");
+        } catch (IOException e) {
+            System.out.println("Error al añadir producto: " + e.getMessage());
+        }
+    }
+
+	private static int obtenerSiguienteId() {
+	int maxId = 0;
+	try (BufferedReader reader = new BufferedReader(new FileReader(ARCHIVO_INVENTARIO))) {
+		String linea;
+		while ((linea = reader.readLine()) != null) {
+			String[] datos = linea.split(",");
+			if (datos.length > 0) {
+				try {
+					int id = Integer.parseInt(datos[0].trim());
+					if (id > maxId) {
+						maxId = id;
+					}
+				} catch (NumberFormatException e) {
+					// Ignora líneas con ID no numérico
+				}
+			}
+		}
+	} catch (IOException e) {
+		System.out.println("Error al leer IDs: " + e.getMessage());
+	}
+	return maxId + 1;
+    }
+
+    private static void editarProducto() {
+        System.out.print("Nombre del producto a editar: ");
+        String nombreBuscar = scanner.nextLine();
+
+        File archivoOriginal = new File(ARCHIVO_INVENTARIO);
+        File archivoTemporal = new File("temp.txt");
+        boolean encontrado = false;
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(archivoOriginal));
+             BufferedWriter writer = new BufferedWriter(new FileWriter(archivoTemporal))) {
+
+            String linea;
+            while ((linea = reader.readLine()) != null) {
+                String[] datos = linea.split(",");
+                if (datos.length >= 2 && datos[1].equalsIgnoreCase(nombreBuscar)) {
+                    encontrado = true;
+                    System.out.println("Producto encontrado: " + linea);
+                    System.out.println("\nIngrese los nuevos datos:");
+                    System.out.print("ID del producto [" + datos[0] + "]: ");
+                    String nuevoId = scanner.nextLine();
+                    if (nuevoId.isEmpty()) nuevoId = datos[0];
+                    
+                    System.out.print("Nombre [" + datos[1] + "]: ");
+                    String nuevoNombre = scanner.nextLine();
+                    if (nuevoNombre.isEmpty()) nuevoNombre = datos[1];
+                    
+                    System.out.print("Categoría [" + datos[2] + "]: ");
+                    String nuevaCategoria = scanner.nextLine();
+                    if (nuevaCategoria.isEmpty()) nuevaCategoria = datos[2];
+                    
+                    System.out.print("Precio [" + datos[3] + "]: ");
+                    String precioStr = scanner.nextLine();
+                    String nuevoPrecio = precioStr.isEmpty() ? datos[3] : precioStr;
+                    
+                    System.out.print("Stock [" + datos[4] + "]: ");
+                    String stockStr = scanner.nextLine();
+                    String nuevoStock = stockStr.isEmpty() ? datos[4] : stockStr;
+
+                    String nuevaLinea = nuevoId + "," + nuevoNombre + "," + nuevaCategoria + "," + nuevoPrecio + "," + nuevoStock;
+                    writer.write(nuevaLinea);
+                    writer.newLine();
+                    System.out.println("Producto editado correctamente.");
+                    registrarAccion("Producto editado: " + nombreBuscar + " -> " + nuevoNombre);
+                } else {
+                    writer.write(linea);
+                    writer.newLine();
+                }
+            }
+
+            if (!encontrado) {
+                System.out.println("Producto no encontrado.");
+            }
+
+        } catch (IOException e) {
+            System.out.println("Error al editar producto: " + e.getMessage());
+        }
+
+        if (encontrado) {
+            archivoOriginal.delete();
+            archivoTemporal.renameTo(archivoOriginal);
+        } else {
+            archivoTemporal.delete();
+        }
+    }
+
+    private static void verProductoEspecifico() {
+        System.out.print("Nombre del producto a buscar: ");
+        String nombreBuscar = scanner.nextLine();
+        boolean encontrado = false;
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(ARCHIVO_INVENTARIO))) {
+            String linea;
+            System.out.println("\n--- Resultado de búsqueda ---");
+            while ((linea = reader.readLine()) != null) {
+                String[] datos = linea.split(",");
+                if (datos.length >= 2 && datos[1].toLowerCase().contains(nombreBuscar.toLowerCase())) {
+                    mostrarProducto(datos);
+                    encontrado = true;
+                }
+            }
+            if (!encontrado) {
+                System.out.println("No se encontraron productos con ese nombre.");
+            }
+        } catch (IOException e) {
+            System.out.println("Error al buscar producto: " + e.getMessage());
+        }
+    }
+
+    private static void verTodosProductos() {
+        try (BufferedReader reader = new BufferedReader(new FileReader(ARCHIVO_INVENTARIO))) {
+            String linea;
+            System.out.println("\n=== INVENTARIO COMPLETO ===");
+            boolean hayProductos = false;
+            while ((linea = reader.readLine()) != null) {
+                String[] datos = linea.split(",");
+                mostrarProducto(datos);
+                hayProductos = true;
+            }
+            if (!hayProductos) {
+                System.out.println("El inventario está vacío.");
+            }
+        } catch (IOException e) {
+            System.out.println("Error al leer inventario: " + e.getMessage());
+        }
+    }
+
+    private static void mostrarProducto(String[] datos) {
+        if (datos.length >= 5) {
+            System.out.println("\nID: " + datos[0].trim());
+            System.out.println("Nombre: " + datos[1].trim());
+            System.out.println("Categoría: " + datos[2].trim());
+            System.out.println("Precio: " + datos[3].trim() + "$");
+            System.out.println("Stock: " + datos[4].trim());
+            System.out.println("-------------------------");
+        }
+    }
+
+    private static void eliminarProducto() {
+        System.out.print("Nombre del producto a eliminar: ");
+        String nombreBuscar = scanner.nextLine();
+
+        File archivoOriginal = new File(ARCHIVO_INVENTARIO);
+        File archivoTemporal = new File("temp.txt");
+        boolean encontrado = false;
+        String productoEliminado = "";
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(archivoOriginal));
+             BufferedWriter writer = new BufferedWriter(new FileWriter(archivoTemporal))) {
+
+            String linea;
+            while ((linea = reader.readLine()) != null) {
+                String[] datos = linea.split(",");
+                if (datos.length >= 2 && datos[1].equalsIgnoreCase(nombreBuscar)) {
+                    encontrado = true;
+                    productoEliminado = linea;
+                    System.out.println("Producto encontrado:");
+                    mostrarProducto(datos);
+                    System.out.print("¿Está seguro de eliminar este producto? (s/n): ");
+                    String confirmacion = scanner.nextLine();
+                    if (!confirmacion.equalsIgnoreCase("s")) {
+                        writer.write(linea);
+                        writer.newLine();
+                        System.out.println("Eliminación cancelada.");
+                        encontrado = false;
+                    } else {
+                        System.out.println("Producto eliminado correctamente.");
+                        registrarAccion("Producto eliminado: " + nombreBuscar + " (ID: " + datos[0] + ")");
+                    }
+                } else {
+                    writer.write(linea);
+                    writer.newLine();
+                }
+            }
+
+            if (!encontrado) {
+                System.out.println("Producto no encontrado.");
+            }
+
+        } catch (IOException e) {
+            System.out.println("Error al eliminar producto: " + e.getMessage());
+        }
+
+        archivoOriginal.delete();
+        archivoTemporal.renameTo(archivoOriginal);
+    }
+
+    private static void consultarHistorial() {
+        System.out.println("\n=== HISTORIAL DE OPERACIONES ===");
+        try (BufferedReader reader = new BufferedReader(new FileReader(ARCHIVO_REGISTRO))) {
+            String linea;
+            boolean hayRegistros = false;
+            while ((linea = reader.readLine()) != null) {
+                System.out.println(linea);
+                hayRegistros = true;
+            }
+            if (!hayRegistros) {
+                System.out.println("No hay registros en el historial.");
+            }
+        } catch (IOException e) {
+            System.out.println("Error al leer historial: " + e.getMessage());
+        }
+    }
+
+    private static void registrarAccion(String accion) {
+        try (FileWriter fw = new FileWriter(ARCHIVO_REGISTRO, true);
+             BufferedWriter bw = new BufferedWriter(fw);
+             PrintWriter out = new PrintWriter(bw)) {
+            
+            LocalDateTime ahora = LocalDateTime.now();
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+            String timestamp = ahora.format(formatter);
+            
+            out.println("[" + timestamp + "] " + accion);
+        } catch (IOException e) {
+            System.out.println("Error al registrar acción: " + e.getMessage());
+        }
+    }
+
+    private static void realizarBackup() {
+        LocalDateTime ahora = LocalDateTime.now();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+        String fecha = ahora.format(formatter);
+        String nombreBackup = "inventario_backup_" + fecha + ".txt";
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(ARCHIVO_INVENTARIO));
+             BufferedWriter writer = new BufferedWriter(new FileWriter(nombreBackup))) {
+
+            String linea;
+            while ((linea = reader.readLine()) != null) {
+                writer.write(linea);
+                writer.newLine();
+            }
+
+            System.out.println("Copia de seguridad creada: " + nombreBackup);
+            registrarAccion("Copia de seguridad creada: " + nombreBackup);
+
+        } catch (IOException e) {
+            System.out.println("Error al crear copia de seguridad: " + e.getMessage());
+        }
+    }
+
 
 }//Main class
