@@ -873,7 +873,7 @@ public class Main {
 		try (PreparedStatement ps = conn.prepareStatement("EXPLAIN " + sql)) {
 			ResultSet rs = ps.executeQuery();
 			
-			System.out.println("\n📊 PLAN DE EJECUCIÓN (EXPLAIN):");
+			System.out.println("\n PLAN DE EJECUCIÓN (EXPLAIN):");
 			while (rs.next()) {
 				System.out.printf(
 					"id=%s | select_type=%s | table=%s | type=%s | possible_keys=%s | key=%s | rows=%s | Extra=%s\n",
@@ -997,7 +997,7 @@ public class Main {
         int stock = scanner.nextInt();
         scanner.nextLine();
 
-        String linea = nuevoId + "," + nombre + "," + categoria + "," + precio + "," + stock;
+        String linea = nuevoId + ";" + nombre + ";" + categoria + ";" + precio + ";" + stock;
 
         try (FileWriter fw = new FileWriter(ARCHIVO_INVENTARIO, true);
              BufferedWriter bw = new BufferedWriter(fw);
@@ -1010,27 +1010,27 @@ public class Main {
         }
     }
 
-	private static int obtenerSiguienteId() {
-	int maxId = 0;
-	try (BufferedReader reader = new BufferedReader(new FileReader(ARCHIVO_INVENTARIO))) {
-		String linea;
-		while ((linea = reader.readLine()) != null) {
-			String[] datos = linea.split(",");
-			if (datos.length > 0) {
-				try {
-					int id = Integer.parseInt(datos[0].trim());
-					if (id > maxId) {
-						maxId = id;
-					}
-				} catch (NumberFormatException e) {
-					// Ignora líneas con ID no numérico
-				}
-			}
-		}
-	} catch (IOException e) {
-		System.out.println("Error al leer IDs: " + e.getMessage());
-	}
-	return maxId + 1;
+    private static int obtenerSiguienteId() {
+        int maxId = 0;
+        try (BufferedReader reader = new BufferedReader(new FileReader(ARCHIVO_INVENTARIO))) {
+            String linea;
+            while ((linea = reader.readLine()) != null) {
+                String[] datos = linea.split(";");
+                if (datos.length > 0) {
+                    try {
+                        int id = Integer.parseInt(datos[0].trim());
+                        if (id > maxId) {
+                            maxId = id;
+                        }
+                    } catch (NumberFormatException e) {
+                        // Ignora líneas con ID no numérico
+                    }
+                }
+            }
+        } catch (IOException e) {
+            System.out.println("Error al leer IDs: " + e.getMessage());
+        }
+        return maxId + 1;
     }
 
     private static void editarProducto() {
@@ -1046,7 +1046,7 @@ public class Main {
 
             String linea;
             while ((linea = reader.readLine()) != null) {
-                String[] datos = linea.split(",");
+                String[] datos = linea.split(";");
                 if (datos.length >= 2 && datos[1].equalsIgnoreCase(nombreBuscar)) {
                     encontrado = true;
                     System.out.println("Producto encontrado: " + linea);
@@ -1071,7 +1071,7 @@ public class Main {
                     String stockStr = scanner.nextLine();
                     String nuevoStock = stockStr.isEmpty() ? datos[4] : stockStr;
 
-                    String nuevaLinea = nuevoId + "," + nuevoNombre + "," + nuevaCategoria + "," + nuevoPrecio + "," + nuevoStock;
+                    String nuevaLinea = nuevoId + ";" + nuevoNombre + ";" + nuevaCategoria + ";" + nuevoPrecio + ";" + nuevoStock;
                     writer.write(nuevaLinea);
                     writer.newLine();
                     System.out.println("Producto editado correctamente.");
@@ -1107,7 +1107,7 @@ public class Main {
             String linea;
             System.out.println("\n--- Resultado de búsqueda ---");
             while ((linea = reader.readLine()) != null) {
-                String[] datos = linea.split(",");
+                String[] datos = linea.split(";");
                 if (datos.length >= 2 && datos[1].toLowerCase().contains(nombreBuscar.toLowerCase())) {
                     mostrarProducto(datos);
                     encontrado = true;
@@ -1127,7 +1127,7 @@ public class Main {
             System.out.println("\n=== INVENTARIO COMPLETO ===");
             boolean hayProductos = false;
             while ((linea = reader.readLine()) != null) {
-                String[] datos = linea.split(",");
+                String[] datos = linea.split(";");
                 mostrarProducto(datos);
                 hayProductos = true;
             }
@@ -1164,7 +1164,7 @@ public class Main {
 
             String linea;
             while ((linea = reader.readLine()) != null) {
-                String[] datos = linea.split(",");
+                String[] datos = linea.split(";");
                 if (datos.length >= 2 && datos[1].equalsIgnoreCase(nombreBuscar)) {
                     encontrado = true;
                     productoEliminado = linea;
